@@ -19,6 +19,7 @@ import applyShortcuts from 'browser/main/lib/shortcutManager'
 import { chooseTheme, applyTheme } from 'browser/main/lib/ThemeManager'
 import { push } from 'connected-react-router'
 import { ipcRenderer } from 'electron'
+import { getBoostnoteUrlDestination } from 'browser/main/lib/boostnoteUrl'
 
 const path = require('path')
 const electron = require('electron')
@@ -45,6 +46,8 @@ class Main extends React.Component {
     }
 
     this.toggleFullScreen = () => this.handleFullScreenButton()
+    this.pendingBoostnoteUrl = null
+    this.openBoostnoteUrl = this.openBoostnoteUrl.bind(this)
   }
 
   getChildContext() {
@@ -186,6 +189,12 @@ class Main extends React.Component {
     )
     eventEmitter.on('dispatch:push', this.changeRoutePush.bind(this))
     eventEmitter.on('update', () => ipcRenderer.send('update-check', 'manual'))
+    ipcRenderer.on('open-boostnote-url', this.openBoostnoteUrl)
+    ipcRenderer.send('open-boostnote-url-ready')
+  }
+
+  componentDidUpdate() {
+    this.openPendingBoostnoteUrl()
   }
 
   componentWillUnmount() {
@@ -195,7 +204,34 @@ class Main extends React.Component {
       this.toggleMenuBarVisible.bind(this)
     )
     eventEmitter.off('dispatch:push', this.changeRoutePush.bind(this))
+    ipcRenderer.removeListener('open-boostnote-url', this.openBoostnoteUrl)
     clearInterval(this.refreshTheme)
+  }
+
+  openBoostnoteUrl(_event, url) {
+    this.pendingBoostnoteUrl = url
+    this.openPendingBoostnoteUrl()
+  }
+
+  openPendingBoostnoteUrl() {
+    if (this.pendingBoostnoteUrl == null) {
+      return
+    }
+
+    const { data, dispatch } = this.props
+    if (data.noteMap.size === 0) {
+      return
+    }
+
+    const destination = getBoostnoteUrlDestination(
+      data.noteMap.map(note => note),
+      this.pendingBoostnoteUrl
+    )
+    this.pendingBoostnoteUrl = null
+
+    if (destination != null) {
+      dispatch(push(destination))
+    }
   }
 
   changeRoutePush(event, destination) {

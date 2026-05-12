@@ -118,6 +118,12 @@ module.exports = function(grunt) {
       prune: true,
       overwrite: true,
       out: path.join(__dirname, 'dist'),
+      protocols: [
+        {
+          name: 'Boostnote note links',
+          schemes: ['boostnote']
+        }
+      ],
       ignore: /node_modules\/ace-builds\/(?!src-min)|node_modules\/ace-builds\/(?=src-min-noconflict)|node_modules\/devicon\/icons|^\/browser|^\/secret|\.babelrc|\.gitignore|^\/\.gitmodules|^\/gruntfile|^\/readme.md|^\/webpack|^\/appdmg\.json|^\/node_modules\/grunt/
     }
     switch (platform) {
